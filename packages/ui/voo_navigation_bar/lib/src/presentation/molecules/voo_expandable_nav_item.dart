@@ -76,7 +76,7 @@ class _VooExpandableNavItemState extends State<VooExpandableNavItem> with Single
     // Get colors based on selection state
     final circleColor = widget.isSelected ? context.expandableNavSelectedCircle(widget.selectedColor) : context.expandableNavUnselectedCircle;
 
-    final iconColor = widget.isSelected ? context.expandableNavSelectedIcon : context.expandableNavUnselectedIcon;
+    final iconColor = widget.isSelected ? VooExpandableNavItemLayout.selectedIconColor(context) : VooExpandableNavItemLayout.unselectedIconColor(context);
 
     final icon = widget.isSelected ? widget.item.effectiveSelectedIcon : widget.item.icon;
 
@@ -124,7 +124,10 @@ class _VooExpandableNavItemState extends State<VooExpandableNavItem> with Single
           );
 
           // Build container using shared layout
-          return VooExpandableNavItemLayout.buildContainer(rowChildren: rowChildren, progress: progress, selectedBackgroundColor: context.expandableNavSelectedBackground);
+          return Tooltip(
+            message: widget.item.label ?? '',
+            child: VooExpandableNavItemLayout.buildContainer(context: context, rowChildren: rowChildren, progress: progress),
+          );
         },
       ),
     );

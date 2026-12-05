@@ -8,10 +8,19 @@ class VooExpandableNavItemLayout {
   VooExpandableNavItemLayout._();
 
   /// Circle size for nav items
-  static double get circleSize => VooNavigationTokens.expandableNavSelectedCircleSize;
+  static const double circleSize = 48.0;
+
+  /// Diameter of an avatar shown inside a slot.
+  static const double avatarSize = 30.0;
+
+  /// Height of the dock that holds the slots.
+  static const double dockHeight = 60.0;
+
+  /// Padding between the dock's edge and its slots.
+  static const double dockPadding = 6.0;
 
   /// Padding around the circle
-  static const double circlePadding = 2.0;
+  static const double circlePadding = 0.0;
 
   /// Spacing between circle and label
   static const double spacing = 6.0;
@@ -24,27 +33,13 @@ class VooExpandableNavItemLayout {
 
   /// Measures the width needed for a label. Returns 0 if the label is null or empty
   /// so the selected state collapses to an icon-only circle.
-  static double measureLabelWidth(String? label, double maxWidth) {
-    if (label == null || label.isEmpty) return 0.0;
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: TextStyle(fontSize: VooNavigationTokens.expandableNavLabelFontSize, fontWeight: VooNavigationTokens.expandableNavLabelFontWeight),
-      ),
-      maxLines: 1,
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    return (textPainter.width.ceilToDouble() + 2).clamp(0.0, maxWidth);
-  }
+  static double measureLabelWidth(String? label, double maxWidth) => 0.0;
 
   /// Builds the circle container that holds the icon or avatar
   static Widget buildCircle({required Widget child, required Color color}) {
-    return Container(
+    return SizedBox(
       width: circleSize,
       height: circleSize,
-      margin: const EdgeInsets.all(circlePadding),
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       child: Center(child: child),
     );
   }
@@ -101,14 +96,20 @@ class VooExpandableNavItemLayout {
   }
 
   /// Builds the outer container with background decoration
-  static Widget buildContainer({required List<Widget> rowChildren, required double progress, required Color selectedBackgroundColor}) {
+  static Widget buildContainer({required BuildContext context, required List<Widget> rowChildren, required double progress}) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       height: containerHeight,
       decoration: BoxDecoration(
-        color: progress > 0 ? selectedBackgroundColor.withValues(alpha: progress) : Colors.transparent,
+        color: scheme.surfaceContainerHighest.withValues(alpha: progress),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: progress)),
         borderRadius: BorderRadius.circular(containerHeight / 2),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: rowChildren),
     );
   }
+
+  static Color selectedIconColor(BuildContext context) => Theme.of(context).colorScheme.onSurface;
+
+  static Color unselectedIconColor(BuildContext context) => Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7);
 }

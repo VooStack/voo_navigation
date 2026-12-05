@@ -223,7 +223,7 @@ class _VooUserProfileNavItemState extends State<VooUserProfileNavItem> with Tick
           // Build container using shared layout, wrapped in Tooltip
           return Tooltip(
             message: widget.config.effectiveNavItemLabel ?? widget.config.userName ?? 'Profile',
-            child: VooExpandableNavItemLayout.buildContainer(rowChildren: rowChildren, progress: progress, selectedBackgroundColor: context.expandableNavSelectedBackground),
+            child: VooExpandableNavItemLayout.buildContainer(context: context, rowChildren: rowChildren, progress: progress),
           );
         },
       ),
@@ -233,9 +233,8 @@ class _VooUserProfileNavItemState extends State<VooUserProfileNavItem> with Tick
   /// Builds the avatar content that sits inside the circle.
   /// The content is sized to fit within the circle with some padding.
   Widget _buildAvatarContent(BuildContext context, ThemeData theme) {
-    final circleSize = VooExpandableNavItemLayout.circleSize;
-    // Inner content size (smaller than circle to show background ring)
-    final contentSize = circleSize * 0.9;
+    const circleSize = VooExpandableNavItemLayout.avatarSize;
+    const contentSize = circleSize;
 
     // If custom avatar widget provided, use it
     if (widget.config.avatarWidget != null) {

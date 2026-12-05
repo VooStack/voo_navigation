@@ -1,3 +1,23 @@
+## 0.2.5
+
+### Changed
+- **The bar is now a dock.** It fills the available width (capped at 480) instead of shrinking to its content, items are evenly spaced 48px icon slots, and the selected item is a sunken, ringed slot instead of an expanding labelled pill. Labels are no longer drawn in the bar; each item shows its label as a tooltip.
+- **Colours come from the Material `ColorScheme`**: `surfaceContainerLow` for the dock, `outlineVariant` for its hairline, `surfaceContainerHighest` for the selected slot, `onSurface` for the selected icon. The dock no longer casts a shadow.
+- **The trailing action button** (`VooActionItemPosition.trailingPill`) is a solid `onSurface` circle the height of the dock with a hairline ring around it, and the whole circle is tappable. `VooActionNavigationItem.backgroundColor` still overrides its fill.
+- The profile avatar inside the bar is 30px.
+
+### Added
+- `VooActionNavItem.diameter`.
+
+---
+
+## 0.2.4
+
+### Fixed
+- **`VooActionNavItem` modal could freeze the whole app** when a modal action navigated (`close()` followed by a route push). The covering route mutes this widget's ticker, so the close animation's `TickerFuture` never completes and the overlay — including its full-screen tap-absorbing backdrop — was never removed, leaving the app unresponsive under a ghost modal. Overlay removal now also runs on a wall-clock fallback (`animationDuration` + 100ms), and the backdrop stops absorbing taps the moment closing starts.
+
+---
+
 ## 0.2.3
 
 ### Fixed
