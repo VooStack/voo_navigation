@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:voo_navigation_core/voo_navigation_core.dart';
+import 'package:voo_navigation_bar/src/presentation/atoms/voo_expandable_nav_item_layout.dart';
 import 'package:voo_navigation_bar/src/presentation/molecules/voo_expandable_nav_item.dart';
 import 'package:voo_navigation_bar/src/presentation/molecules/voo_action_nav_item.dart';
 import 'package:voo_navigation_bar/src/presentation/molecules/voo_context_switcher_nav_item.dart';
@@ -86,9 +87,9 @@ class VooNavigationBar extends StatelessWidget {
 
     if (items.isEmpty) return const SizedBox.shrink();
 
-    final m = context.vooMinimal;
-    final bgColor = backgroundColor ?? context.expandableNavBackground;
-    final border = borderColor ?? context.expandableNavBorder;
+    final scheme = Theme.of(context).colorScheme;
+    final bgColor = backgroundColor ?? scheme.surfaceContainerLow;
+    final border = borderColor ?? scheme.outlineVariant;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final margin = bottomMargin ?? 8.0;
 
@@ -97,73 +98,54 @@ class VooNavigationBar extends StatelessWidget {
     // Build the list of nav item widgets (action item is omitted when trailingPill)
     final navWidgets = _buildNavigationItems(context, items);
 
-    final borderRadius = BorderRadius.circular(
-      VooNavigationTokens.expandableNavBorderRadius,
-    );
-
-    // Subtle lift — no halo. The minimal aesthetic relies on contrast +
-    // hairline border, not heavy blur shadows.
-    final boxShadow = m.cardShadow;
-
-    final pillContainer = Container(
-      height: VooNavigationTokens.expandableNavBarHeight,
-      padding: EdgeInsets.symmetric(
-        horizontal: VooNavigationTokens.expandableNavBarPaddingHorizontal,
-        vertical: VooNavigationTokens.expandableNavBarPaddingVertical,
-      ),
+    final dock = Container(
+      height: VooExpandableNavItemLayout.dockHeight,
+      padding: const EdgeInsets.all(VooExpandableNavItemLayout.dockPadding),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: borderRadius,
-        border: Border.all(
-          color: border,
-          width: VooNavigationTokens.expandableNavBorderWidth,
-        ),
-        boxShadow: boxShadow,
+        borderRadius: BorderRadius.circular(VooExpandableNavItemLayout.dockHeight / 2),
+        border: Border.all(color: border, width: VooNavigationTokens.expandableNavBorderWidth),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: _addSpacingBetweenItems(navWidgets),
-      ),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: navWidgets),
     );
 
-    Widget barContent = pillContainer;
+    Widget barContent = dock;
 
     if (isTrailingPill && actionItem != null) {
-      final buttonSize = VooNavigationTokens.expandableNavBarHeight;
-      final trailingButton = Container(
-        width: buttonSize,
-        height: buttonSize,
-        decoration: BoxDecoration(
-          color: bgColor,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: border,
-            width: VooNavigationTokens.expandableNavBorderWidth,
+      const frameSize = VooExpandableNavItemLayout.dockHeight;
+      const buttonSize = frameSize - 2 * (_ActionRingPainter.gap + _ActionRingPainter.strokeWidth);
+      final trailingButton = CustomPaint(
+        painter: _ActionRingPainter(color: border),
+        child: SizedBox(
+          width: frameSize,
+          height: frameSize,
+          child: Center(
+            child: SizedBox(
+              width: buttonSize,
+              height: buttonSize,
+              child: VooActionNavItem(
+                actionItem: actionItem!,
+                enableHapticFeedback: enableFeedback,
+                circleColor: actionItem!.backgroundColor ?? scheme.onSurface,
+                diameter: buttonSize,
+              ),
+            ),
           ),
-          boxShadow: boxShadow,
         ),
-        child: Center(child: _buildActionItem(context)),
       );
 
       barContent = Row(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          pillContainer,
-          const SizedBox(width: 8),
+          Expanded(child: dock),
+          const SizedBox(width: 12),
           trailingButton,
         ],
       );
     }
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final maxBarWidth = screenWidth - (horizontalMargin * 2);
-
     // Calculate total height for proper Scaffold layout
-    final totalHeight = VooNavigationTokens.expandableNavBarHeight +
-        margin +
-        bottomPadding;
+    final totalHeight = VooNavigationTokens.expandableNavBarHeight + margin + bottomPadding;
 
     return SizedBox(
       height: totalHeight,
@@ -171,21 +153,20 @@ class VooNavigationBar extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         child: Padding(
           padding: EdgeInsets.only(
-            bottom: margin + bottomPadding,
+            bottom: margin + bottomPadding + (VooNavigationTokens.expandableNavBarHeight - VooExpandableNavItemLayout.dockHeight) / 2,
             left: horizontalMargin,
             right: horizontalMargin,
           ),
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxBarWidth),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: barContent,
-            ),
+            constraints: const BoxConstraints(maxWidth: _maxDockWidth),
+            child: barContent,
           ),
         ),
       ),
     );
   }
+
+  static const double _maxDockWidth = 480.0;
 
   List<Widget> _buildNavigationItems(
     BuildContext context,
@@ -413,19 +394,25 @@ class VooNavigationBar extends StatelessWidget {
       circleColor: selectedColor,
     );
   }
+}
 
-  /// Adds fixed spacing between navigation items.
-  List<Widget> _addSpacingBetweenItems(List<Widget> widgets) {
-    if (widgets.isEmpty) return widgets;
+class _ActionRingPainter extends CustomPainter {
+  final Color color;
 
-    final result = <Widget>[];
-    for (var i = 0; i < widgets.length; i++) {
-      result.add(widgets[i]);
-      if (i < widgets.length - 1) {
-        // Fixed spacing between items
-        result.add(const SizedBox(width: 12));
-      }
-    }
-    return result;
+  const _ActionRingPainter({required this.color});
+
+  static const double gap = 3.0;
+  static const double strokeWidth = 1.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(size.center(Offset.zero), (size.width - strokeWidth) / 2, paint);
   }
+
+  @override
+  bool shouldRepaint(_ActionRingPainter oldDelegate) => oldDelegate.color != color;
 }

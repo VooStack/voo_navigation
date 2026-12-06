@@ -20,6 +20,9 @@ class VooActionNavItem extends StatefulWidget {
   /// Custom color for the button circle
   final Color? circleColor;
 
+  /// Diameter of the tappable circle. Defaults to the in-bar item size.
+  final double? diameter;
+
   const VooActionNavItem({
     super.key,
     required this.actionItem,
@@ -28,6 +31,7 @@ class VooActionNavItem extends StatefulWidget {
       milliseconds: VooNavigationTokens.expandableNavAnimationDurationMs,
     ),
     this.circleColor,
+    this.diameter,
   });
 
   @override
@@ -82,10 +86,8 @@ class _VooActionNavItemState extends State<VooActionNavItem>
     final theme = Theme.of(context);
 
     _overlayEntry = OverlayEntry(
-      builder: (overlayContext) => Theme(
-        data: theme,
-        child: _buildModalOverlay(overlayContext),
-      ),
+      builder: (overlayContext) =>
+          Theme(data: theme, child: _buildModalOverlay(overlayContext)),
     );
 
     Overlay.of(context).insert(_overlayEntry!);
@@ -94,14 +96,25 @@ class _VooActionNavItemState extends State<VooActionNavItem>
   void _closeModal() {
     if (!_isModalOpen) return;
 
-    _animationController.reverse().then((_) {
-      _overlayEntry?.remove();
-      _overlayEntry = null;
-    });
+    final entry = _overlayEntry;
+    _overlayEntry = null;
+    var removed = false;
+    void removeEntry() {
+      if (removed || entry == null) return;
+      removed = true;
+      entry.remove();
+    }
+
+    _animationController.reverse().then((_) => removeEntry());
+    Future<void>.delayed(
+      widget.animationDuration + const Duration(milliseconds: 100),
+      removeEntry,
+    );
 
     setState(() {
       _isModalOpen = false;
     });
+    entry?.markNeedsBuild();
   }
 
   Widget _buildModalOverlay(BuildContext context) {
@@ -115,7 +128,8 @@ class _VooActionNavItemState extends State<VooActionNavItem>
     // Get button position for arrow
     double arrowX = modalWidth / 2; // Default to center
     try {
-      final RenderBox? buttonBox = _buttonKey.currentContext?.findRenderObject() as RenderBox?;
+      final RenderBox? buttonBox =
+          _buttonKey.currentContext?.findRenderObject() as RenderBox?;
       if (buttonBox != null && buttonBox.hasSize) {
         final buttonPosition = buttonBox.localToGlobal(Offset.zero);
         final buttonCenterX = buttonPosition.dx + buttonBox.size.width / 2;
@@ -128,45 +142,51 @@ class _VooActionNavItemState extends State<VooActionNavItem>
     // Position modal above the nav bar
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final topPadding = MediaQuery.of(context).padding.top;
-    final navBarHeight = VooNavigationTokens.expandableNavBarHeight + 8 + bottomPadding;
+    final navBarHeight =
+        VooNavigationTokens.expandableNavBarHeight + 8 + bottomPadding;
     final modalBottom = navBarHeight + 8;
     final modalTop = topPadding + 16;
 
     return AnimatedBuilder(
       animation: _animationController,
       builder: (context, child) {
-        return Stack(
-          children: [
-            // Backdrop
-            if (widget.actionItem.closeOnTapOutside)
-              Positioned.fill(
-                child: GestureDetector(
-                  onTap: _closeModal,
-                  child: AnimatedOpacity(
-                    opacity: _animationController.value * (chrome?.barrierOpacity ?? 0.5),
-                    duration: Duration.zero,
-                    child: Container(
-                      color: chrome?.barrierColor ?? Colors.black,
+        return IgnorePointer(
+          ignoring: !_isModalOpen,
+          child: Stack(
+            children: [
+              // Backdrop
+              if (widget.actionItem.closeOnTapOutside)
+                Positioned.fill(
+                  child: GestureDetector(
+                    onTap: _closeModal,
+                    child: AnimatedOpacity(
+                      opacity:
+                          _animationController.value *
+                          (chrome?.barrierOpacity ?? 0.5),
+                      duration: Duration.zero,
+                      child: Container(
+                        color: chrome?.barrierColor ?? Colors.black,
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-            // Modal - positioned to allow expansion, content controls sizing
-            Positioned(
-              left: modalLeft,
-              right: modalLeft,
-              bottom: modalBottom,
-              top: modalTop,
-              child: _ActionNavModalContent(
-                actionItem: widget.actionItem,
-                animation: _animationController,
-                onClose: _closeModal,
-                width: modalWidth,
-                arrowPosition: arrowX,
+              // Modal - positioned to allow expansion, content controls sizing
+              Positioned(
+                left: modalLeft,
+                right: modalLeft,
+                bottom: modalBottom,
+                top: modalTop,
+                child: _ActionNavModalContent(
+                  actionItem: widget.actionItem,
+                  animation: _animationController,
+                  onClose: _closeModal,
+                  width: modalWidth,
+                  arrowPosition: arrowX,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -181,7 +201,8 @@ class _VooActionNavItemState extends State<VooActionNavItem>
 
   @override
   Widget build(BuildContext context) {
-    final circleColor = widget.circleColor ??
+    final circleColor =
+        widget.circleColor ??
         widget.actionItem.backgroundColor ??
         context.expandableNavSelectedCircle();
 
@@ -192,22 +213,25 @@ class _VooActionNavItemState extends State<VooActionNavItem>
       child: Tooltip(
         message: widget.actionItem.tooltip ?? '',
         child: Container(
-          height: VooNavigationTokens.expandableNavSelectedCircleSize + 4,
-          padding: const EdgeInsets.symmetric(horizontal: 3.0),
+          height: widget.diameter ?? VooNavigationTokens.expandableNavSelectedCircleSize + 4,
+          padding: EdgeInsets.symmetric(horizontal: widget.diameter == null ? 3.0 : 0.0),
           child: Center(
             child: AnimatedBuilder(
               animation: _animationController,
               builder: (context, child) {
                 return Container(
-                  width: VooNavigationTokens.expandableNavSelectedCircleSize,
-                  height: VooNavigationTokens.expandableNavSelectedCircleSize,
+                  width: widget.diameter ?? VooNavigationTokens.expandableNavSelectedCircleSize,
+                  height: widget.diameter ?? VooNavigationTokens.expandableNavSelectedCircleSize,
                   decoration: BoxDecoration(
                     color: circleColor,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Transform.rotate(
-                      angle: _animationController.value * math.pi / 4, // 45 degrees
+                      angle:
+                          _animationController.value *
+                          math.pi /
+                          4, // 45 degrees
                       child: _buildIcon(),
                     ),
                   ),
@@ -248,26 +272,19 @@ class _ActionNavModalContent extends StatelessWidget {
     final slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.1),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-    ));
+    ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
 
     final scaleAnimation = Tween<double>(
       begin: 0.8,
       end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-    ));
+    ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
 
-    final fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: animation,
-      curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
-    ));
+    final fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+      ),
+    );
 
     Widget modalContainer = Container(
       width: width,
@@ -275,7 +292,8 @@ class _ActionNavModalContent extends StatelessWidget {
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: borderRadius,
-        border: chrome?.border ??
+        border:
+            chrome?.border ??
             Border.all(
               color: context.expandableNavBorder,
               width: VooNavigationTokens.expandableNavBorderWidth,
@@ -357,7 +375,10 @@ class _PositionedArrowPainter extends CustomPainter {
     const arrowHeight = 8.0;
 
     // Clamp arrow position to stay within bounds
-    final clampedX = arrowCenterX.clamp(arrowWidth / 2, size.width - arrowWidth / 2);
+    final clampedX = arrowCenterX.clamp(
+      arrowWidth / 2,
+      size.width - arrowWidth / 2,
+    );
     final left = clampedX - arrowWidth / 2;
 
     final paint = Paint()
