@@ -1,3 +1,10 @@
+## 0.2.6
+
+### Fixed
+- **The trailing action button is the same height as the dock.** Its hairline ring used to sit outside the dock's height, so the button read as larger than the bar beside it. The ring's outer edge now matches the dock's edge and the circle sits inside it.
+
+---
+
 ## 0.2.5
 
 ### Changed

@@ -112,17 +112,24 @@ class VooNavigationBar extends StatelessWidget {
     Widget barContent = dock;
 
     if (isTrailingPill && actionItem != null) {
-      const buttonSize = VooExpandableNavItemLayout.dockHeight;
+      const frameSize = VooExpandableNavItemLayout.dockHeight;
+      const buttonSize = frameSize - 2 * (_ActionRingPainter.gap + _ActionRingPainter.strokeWidth);
       final trailingButton = CustomPaint(
         painter: _ActionRingPainter(color: border),
         child: SizedBox(
-          width: buttonSize,
-          height: buttonSize,
-          child: VooActionNavItem(
-            actionItem: actionItem!,
-            enableHapticFeedback: enableFeedback,
-            circleColor: actionItem!.backgroundColor ?? scheme.onSurface,
-            diameter: buttonSize,
+          width: frameSize,
+          height: frameSize,
+          child: Center(
+            child: SizedBox(
+              width: buttonSize,
+              height: buttonSize,
+              child: VooActionNavItem(
+                actionItem: actionItem!,
+                enableHapticFeedback: enableFeedback,
+                circleColor: actionItem!.backgroundColor ?? scheme.onSurface,
+                diameter: buttonSize,
+              ),
+            ),
           ),
         ),
       );
@@ -394,15 +401,16 @@ class _ActionRingPainter extends CustomPainter {
 
   const _ActionRingPainter({required this.color});
 
-  static const double _gap = 3.0;
+  static const double gap = 3.0;
+  static const double strokeWidth = 1.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    canvas.drawCircle(size.center(Offset.zero), size.width / 2 + _gap + 0.5, paint);
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(size.center(Offset.zero), (size.width - strokeWidth) / 2, paint);
   }
 
   @override
