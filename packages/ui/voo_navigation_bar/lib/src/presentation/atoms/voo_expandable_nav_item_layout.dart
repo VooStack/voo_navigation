@@ -19,6 +19,9 @@ class VooExpandableNavItemLayout {
   /// Padding between the dock's edge and its slots.
   static const double dockPadding = 6.0;
 
+  /// Width of the dock's ring, which is inside [dockPadding].
+  static const double dockBorderWidth = 1.0;
+
   /// Padding around the circle
   static const double circlePadding = 0.0;
 
@@ -95,17 +98,22 @@ class VooExpandableNavItemLayout {
     }
   }
 
-  /// Builds the outer container with background decoration
+  /// Builds the outer container with background decoration.
+  ///
+  /// The ring is painted, not laid out: a [Container] would pad its child by the
+  /// border's width and turn the unlabelled selection into an oval.
   static Widget buildContainer({required BuildContext context, required List<Widget> rowChildren, required double progress}) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      height: containerHeight,
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: progress),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: progress)),
         borderRadius: BorderRadius.circular(containerHeight / 2),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: rowChildren),
+      child: SizedBox(
+        height: containerHeight,
+        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: rowChildren),
+      ),
     );
   }
 
