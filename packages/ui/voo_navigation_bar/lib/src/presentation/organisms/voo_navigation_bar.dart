@@ -100,7 +100,7 @@ class VooNavigationBar extends StatelessWidget {
 
     final dock = Container(
       height: VooExpandableNavItemLayout.dockHeight,
-      padding: const EdgeInsets.all(VooExpandableNavItemLayout.dockPadding),
+      padding: const EdgeInsets.all(VooExpandableNavItemLayout.dockPadding - VooExpandableNavItemLayout.dockBorderWidth),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(VooExpandableNavItemLayout.dockHeight / 2),

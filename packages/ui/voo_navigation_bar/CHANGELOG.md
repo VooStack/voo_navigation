@@ -1,3 +1,11 @@
+## 0.2.7
+
+### Fixed
+- **The selected item is a true circle when it has no label.** Its ring added to the item's width but not its height, so the selection drew as a slight oval.
+- **Holding the profile item always runs its long press.** With `onLongPress` or `longPressModalBuilder` set, the name tooltip no longer competes for the hold. It still shows on hover.
+
+---
+
 ## 0.2.6
 
 ### Fixed

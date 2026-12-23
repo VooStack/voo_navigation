@@ -223,6 +223,9 @@ class _VooUserProfileNavItemState extends State<VooUserProfileNavItem> with Tick
           // Build container using shared layout, wrapped in Tooltip
           return Tooltip(
             message: widget.config.effectiveNavItemLabel ?? widget.config.userName ?? 'Profile',
+            // A hold belongs to the item's own long press when it has one; the
+            // tooltip would otherwise compete for it and show the name instead.
+            triggerMode: hasLongPress ? TooltipTriggerMode.manual : null,
             child: VooExpandableNavItemLayout.buildContainer(context: context, rowChildren: rowChildren, progress: progress),
           );
         },
